@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meta de Depósitos R$ 5.000</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial, sans-serif;
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    max-width:1100px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#2c3e50;
+    margin-bottom:20px;
+}
+
+.card{
+    background:#fff;
+    border-radius:15px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:15px;
+}
+
+.info{
+    background:#eef5ff;
+    border-radius:10px;
+    padding:15px;
+    text-align:center;
+}
+
+.info h3{
+    margin-bottom:8px;
+}
+
+.valor{
+    font-size:24px;
+    font-weight:bold;
+    color:#27ae60;
+}
+
+.progresso{
+    width:100%;
+    height:35px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.barra{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#2ecc71,#27ae60);
+    transition:.4s;
+}
+
+.botoes{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:10px;
+}
+
+button{
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#3498db;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+    transition:.3s;
+}
+
+button:hover:not(:disabled){
+    background:#2980b9;
+}
+
+button:disabled{
+    background:#95a5a6;
+    cursor:not-allowed;
+}
+
+.estatistica{
+    font-size:18px;
+    margin-bottom:10px;
+}
+
+.meta-atingida{
+    text-align:center;
+    font-size:28px;
+    color:#27ae60;
+    font-weight:bold;
+    margin-top:20px;
+}
+
+canvas{
+    max-height:350px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🎯 Meta de R$ 5.000,00</h1>
+
+<div class="card">
+
+    <div class="grid">
+
+        <div class="info">
+            <h3>Meta</h3>
+            <div>R$ 5.000,00</div>
+        </div>
+
+        <div class="info">
+            <h3>Acumulado</h3>
+            <div id="total" class="valor"></div>
+        </div>
+
+        <div class="info">
+            <h3>Falta</h3>
+            <div id="faltante"></div>
+        </div>
+
+        <div class="info">
+            <h3>Progresso</h3>
+            <div id="percentual"></div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h2>📈 Progresso da Meta</h2>
+    <br>
+
+    <div class="progresso">
+        <div class="barra" id="barra"></div>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h2>💰 Depósitos Planejados</h2>
+    <p style="margin:10px 0;">
+        Cada depósito pode ser utilizado apenas uma vez.
+    </p>
+
+    <div class="botoes" id="botoes"></div>
+
+</div>
+
+<div class="card">
+
+    <h2>📊 Estatísticas</h2>
+
+    <div class="estatistica">
+        <strong>Depósitos restantes:</strong>
+        <span id="depositosRestantes"></span>
+    </div>
+
+    <div class="estatistica">
+        <strong>Valor restante nos depósitos:</strong>
+        <span id="somaRestante"></span>
+    </div>
+
+</div>
+
+<div class="card">
+    <canvas id="grafico"></canvas>
+</div>
+
+<div id="mensagemMeta"></div>
+
+</div>
+
+<script>
+
+const META = 5000;
+const VALOR_INICIAL = 1113.17;
+
+/*
+Soma total dos depósitos = R$ 3.886,83
+1113,17 + 3886,83 = 5000,00
+*/
+
+const valores = [
+20,
+30,
+40,
+50,
+60,
+70,
+80,
+90,
+100,
+106.83,
+110,
+120,
+130,
+140,
+150,
+160,
+170,
+180,
+190,
+200,
+220,
+240,
+260,
+280,
+290,
+300
+];
+
+let total =
+Number(localStorage.getItem("totalAtual")) ||
+VALOR_INICIAL;
+
+let usados =
+JSON.parse(
+localStorage.getItem("depositosUsados")
+|| "[]"
+);
+
+function formatar(valor){
+    return valor.toLocaleString(
+        "pt-BR",
+        {
+            style:"currency",
+            currency:"BRL",
+            minimumFractionDigits:2
+        }
+    );
+}
+
+const grafico = new Chart(
+document.getElementById("grafico"),
+{
+    type:"doughnut",
+    data:{
+        labels:[
+            "Acumulado",
+            "Falta"
+        ],
+        datasets:[
+        {
+            data:[
+                total,
+                Math.max(META-total,0)
+            ],
+            backgroundColor:[
+                "#27ae60",
+                "#e5e7eb"
+            ]
+        }]
+    }
+}
+);
+
+function salvar(){
+
+    localStorage.setItem(
+        "totalAtual",
+        total
+    );
+
+    localStorage.setItem(
+        "depositosUsados",
+        JSON.stringify(usados)
+    );
+}
+
+function depositar(valor){
+
+    if(usados.includes(valor)){
+        return;
+    }
+
+    total += valor;
+
+    total = Number(
+        total.toFixed(2)
+    );
+
+    usados.push(valor);
+
+    salvar();
+
+    criarBotoes();
+
+    atualizar();
+}
+
+function criarBotoes(){
+
+    const container =
+    document.getElementById("botoes");
+
+    container.innerHTML = "";
+
+    valores.forEach(valor=>{
+
+        const botao =
+        document.createElement("button");
+
+        if(usados.includes(valor)){
+
+            botao.disabled = true;
+            botao.textContent =
+            "✅ " + formatar(valor);
+
+        }else{
+
+            botao.textContent =
+            formatar(valor);
+
+            botao.onclick = () =>
+            depositar(valor);
+        }
+
+        container.appendChild(botao);
+
+    });
+
+}
+
+function atualizar(){
+
+    const falta =
+    Number(
+        Math.max(
+            META - total,
+            0
+        ).toFixed(2)
+    );
+
+    const percentual =
+    ((total/META)*100);
+
+    document.getElementById("total")
+    .innerHTML =
+    formatar(total);
+
+    document.getElementById("faltante")
+    .innerHTML =
+    formatar(falta);
+
+    document.getElementById("percentual")
+    .innerHTML =
+    percentual.toFixed(2) + "%";
+
+    document.getElementById("barra")
+    .style.width =
+    Math.min(
+        percentual,
+        100
+    ) + "%";
+
+    const restantes =
+    valores.filter(
+        valor =>
+        !usados.includes(valor)
+    );
+
+    document.getElementById(
+        "depositosRestantes"
+    ).innerHTML =
+    restantes.length;
+
+    const somaRestante =
+    restantes.reduce(
+        (soma,valor)=>
+        soma+valor,
+        0
+    );
+
+    document.getElementById(
+        "somaRestante"
+    ).innerHTML =
+    formatar(somaRestante);
+
+    grafico.data.datasets[0].data =
+    [
+        total,
+        falta
+    ];
+
+    grafico.update();
+
+    if(total >= META){
+
+        document.getElementById(
+            "mensagemMeta"
+        ).innerHTML = `
+        <div class="meta-atingida">
+        🎉 PARABÉNS! VOCÊ ATINGIU A META DE R$ 5.000,00
+        </div>`;
+
+    }else{
+
+        document.getElementById(
+            "mensagemMeta"
+        ).innerHTML = "";
+
+    }
+
+}
+
+criarBotoes();
+atualizar();
+
+</script>
+
+</body>
+</html>
